@@ -132,7 +132,7 @@ function score(s) {
     d == null ? "Couldn't see when the last review came in." : `The latest review is ${d} days old. Google and customers both favour recent activity.`,
     "Our review system keeps fresh reviews coming in every month.", "local");
   add("Reviews and reputation", "Owner replies to reviews", s.replies === "most" ? 5 : s.replies === "some" ? 2 : s.replies === "none" ? 0 : 1, 5, 1,
-    s.replies ? "Reviews are mostly left without a reply." : "Not checked whether the owner replies to reviews.",
+    s.replies === "some" ? "The owner replies to only some reviews; unanswered reviews look like nobody is listening." : s.replies === "none" ? "No owner replies to reviews; unanswered reviews look like nobody is listening." : "Not checked whether the owner replies to reviews.",
     "We reply to every review, good and bad, within 48 hours in the owner's voice.", "local");
 
   // C. Activity (15)
@@ -155,12 +155,46 @@ function score(s) {
     "We fix titles, descriptions, headings, schema markup and local keywords on every page.", "seo");
   add("Website and search", "Accessibility and best practices", hasSite && a11y != null && bp != null ? (a11y + bp) / 200 * 4 : 0, 4, 1,
     !hasSite ? "No website." : "The site has accessibility or technical issues flagged by Google.", "We fix contrast, labels, security and browser errors.", "web");
-  add("Website and search", "Secure (https)", hasSite && /^https:/i.test(site) ? 3 : 0, 3, 1,
+  add("Website and search", "Secure (https)", hasSite && !/^http:\/\//i.test(site) ? 3 : 0, 3, 1,
     !hasSite ? "No website." : "The website isn't on https, so browsers mark it \"Not secure\".", "We move the site to https with a free certificate.", "web");
   add("Website and search", "Shows up on Google for their service", s.rank === "top3" ? 5 : s.rank === "page1" ? 3 : s.rank === "none" ? 0 : 1, 5, .6,
     s.rank === "page1" ? "Shows on page 1 but not in the top 3 map results, where most clicks go." : s.rank === "none" ? "Doesn't appear on page 1 for their main service and area." : "Ranking not checked.",
     "Our local SEO targets the top 3 map results for their main services and area.", "seo");
 
+  // What each item is about, what it says when it's good, and whether we actually know it.
+  const KEY = ["website", "phone", "hours", "photos", "claimed", "desc", "rating", "reviews", "recent", "replies",
+               "posts", "products", "booking", "freshphotos", "perf", "seo", "a11y", "website", "rank"];
+  const host = (site || "").replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+  const WIN = [
+    `A real website (${host}) is linked, so Google visitors have somewhere to go.`,
+    "Phone number listed, so customers can tap to call.",
+    "Opening hours are listed, so people know when to visit.",
+    `${ph} photos on the profile.`,
+    "The owner has claimed the profile and controls it.",
+    "Has a business description.",
+    `${r != null ? r.toFixed(1) : ""}★ rating: better than most competitors.`,
+    `${n} reviews: strong social proof.`,
+    `Fresh reviews: the latest is only ${d} day${d === 1 ? "" : "s"} old.`,
+    "The owner replies to most reviews.",
+    "Posted on Google in the last 30 days.",
+    "Products or services are listed on the profile.",
+    "Booking, messaging or Q&A is in use.",
+    "New photos added in the last 3 months.",
+    `Fast on mobile: ${perf}/100 on Google's test.`,
+    `Strong on-page SEO: ${seo}/100 on Google's check.`,
+    "Few accessibility or technical issues.",
+    "Secure (https) website.",
+    s.rank === "top3" ? "Already in the top 3 map results for their service." : "Shows on page 1 of Google for their service."
+  ];
+  const unsure = new Set((s.meta && s.meta.unsure) || []);
+  items.forEach((it, i) => {
+    it.key = KEY[i]; it.win = WIN[i];
+    const v = s[it.key];
+    it.unknown = unsure.has(it.key) ||
+      (["claimed", "replies", "rank"].includes(it.key) && !v) ||
+      (["rating", "reviews", "recent"].includes(it.key) && (v === "" || v == null)) ||
+      (["perf", "seo", "a11y"].includes(it.key) && hasSite && (v === "" || v == null));
+  });
   const total = items.reduce((a, i) => a + i.got, 0);
   // Conservative: only 80% of what is recoverable, and never above 92, so the pitch never over-promises.
   const potential = Math.min(92, Math.max(total, items.reduce((a, i) => a + i.got + (i.max - i.got) * i.lift * 0.8, 0)));
@@ -202,27 +236,75 @@ function render() {
 function renderReport() {
   const { st, res } = last;
   if (!st.name && !st.rating && !st.reviews) {
-    $("doc").innerHTML = '<div class="doc-empty"><b>No business yet</b>Search for a business above and fill in its details. The report builds itself here.</div>';
+    $("doc").innerHTML = '<div class="doc-empty"><b>No business yet</b>Paste their Google profile above. The report builds itself here.</div>';
     return;
   }
   const g = grade(res.total);
-  const lost = res.items.filter(i => i.max - i.got >= 0.5).sort((a, b) => (b.max - b.got) - (a.max - a.got));
-  const good = res.items.filter(i => i.got >= i.max - 0.01);
-  const svcs = [...new Set(lost.map(i => i.svc))];
+  const lostPts = i => i.max - i.got;
+  const gain = i => lostPts(i) * i.lift * 0.8;
+  const strengths = res.items.filter(i => !i.unknown && i.got >= i.max * 0.7).sort((a, b) => b.max - a.max);
+  let gaps = res.items.filter(i => !i.unknown && lostPts(i) >= 0.5 && i.got < i.max * 0.7);
+  // No website: one clear gap instead of five "no website" lines.
+  if (!res.hasSite) {
+    const web = gaps.filter(i => ["website", "perf", "seo", "a11y"].includes(i.key));
+    if (web.length > 1) {
+      gaps = gaps.filter(i => !web.includes(i));
+      gaps.push({ label: "No website", key: "website", svc: "web", lift: 1, max: web.reduce((a, i) => a + i.max, 0), got: web.reduce((a, i) => a + i.got, 0),
+        gap: st.website ? "The profile only links to a social page or directory, so there's no real website for Google to rank or customers to trust." : "No website, so every click from Google goes nowhere and there's nothing for Google to rank for their services.",
+        fix: "We build a fast, hand-coded, mobile-first website with on-page SEO built in, and link it to the Google profile so visitors land on a page made to turn them into customers." });
+    }
+  }
+  gaps.sort((a, b) => lostPts(b) - lostPts(a));
+  const unknown = res.items.filter(i => i.unknown && lostPts(i) >= 0.5);
+  const name = st.name || "This business";
   const date = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   const logo = document.querySelector("#doc-logo-src")?.innerHTML || LOGO;
+  const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+
+  // One-paragraph summary a business owner can read in 10 seconds.
+  const top = gaps.slice(0, 3);
+  const summary = `${esc(name)} scores <b>${res.total}/100</b> on its Google presence (${esc(g.label.toLowerCase())}). ` +
+    (strengths.length ? `It already does some things well: ${strengths.slice(0, 2).map(i => esc(lower(i.label))).join(" and ")}. ` : "") +
+    (top.length ? `The biggest gaps are ${top.map(i => esc(lower(i.label))).join(", ").replace(/, ([^,]*)$/, " and $1")}, costing ${fmt(top.reduce((a, i) => a + lostPts(i), 0))} points between them. ` : "") +
+    (res.potential > res.total ? `Fixing these could take it to about <b>${res.potential}/100</b> in 90 days, which means more calls, direction requests and website visits from people already searching for them.` : "");
+
+  // The plan: one block per GrowthSaar service, biggest win first.
+  const plan = {};
+  for (const i of gaps) { const p = plan[i.svc] || (plan[i.svc] = { pts: 0, fixes: [] }); p.pts += gain(i); if (!p.fixes.includes(i.fix)) p.fixes.push(i.fix); }
+  const planList = Object.entries(plan).sort((a, b) => b[1].pts - a[1].pts);
+
   $("doc").innerHTML = `
   <div class="doc-top">${logo}<div class="meta">Google presence X-Ray<br>${esc(date)}</div></div>
-  <h1>${esc(st.name || "Your business")}</h1>
+  <h1>${esc(name)}</h1>
   <p class="mute" style="margin:0 0 18px">${esc(meta.address || st.area || "")}${st.category ? " · " + esc(st.category) : ""}</p>
   <div class="doc-hero">
-    <div style="text-align:center"><div class="big">${res.total}<small>/100</small></div><span class="gr" style="background:${g.color}">${esc(g.label)}</span></div>
+    <div class="hero-score"><div class="big">${res.total}<small>/100</small></div><span class="gr" style="background:${g.color}">${esc(g.label)}</span></div>
     <div>${Object.entries(res.groups).map(([k, v]) => `<div class="catrow"><span>${esc(k)}</span><div class="bar"><i style="width:${(v.got / v.max * 100).toFixed(1)}%"></i></div><b>${Math.round(v.got)}/${v.max}</b></div>`).join("")}</div>
   </div>
-  <h2>What's holding the score back</h2>
-  ${lost.length ? `<ul class="find-list">${lost.map(i => `<li><div class="h"><span>${esc(i.label)}</span><span class="pts">−${fmt(i.max - i.got)} pts</span></div><p>${esc(i.gap)}</p><p class="fix"><b>GrowthSaar:</b> ${esc(i.fix)}</p></li>`).join("")}</ul>` : `<p>Nothing major. This profile is in great shape.</p>`}
-  ${good.length ? `<h2>What's already working</h2><ul class="good-list">${good.map(i => `<li>${esc(i.label)}</li>`).join("")}</ul>` : ""}
-  <div class="proj"><b>${res.potential}</b><p><strong>Where this could be in about 90 days with GrowthSaar.</strong><br>Services that close these gaps: ${esc(svcs.map(k => SVC[k]).join(", "))}. We also track how often AI assistants like ChatGPT and Gemini recommend the business.</p></div>
+  <p class="summary">${summary}</p>
+
+  <div class="pc">
+    <div class="pc-col pros"><h2><span class="ico">✓</span>Strengths</h2>
+      ${strengths.length ? `<ul>${strengths.map(i => `<li>${esc(i.win)}</li>`).join("")}</ul>` : `<p class="mute">Nothing stands out yet. That's the opportunity.</p>`}
+    </div>
+    <div class="pc-col cons"><h2><span class="ico">!</span>Weaknesses</h2>
+      ${gaps.length ? `<ul>${gaps.map(i => `<li>${esc(i.gap)}</li>`).join("")}</ul>` : `<p class="mute">No major weaknesses found.</p>`}
+    </div>
+  </div>
+
+  ${gaps.length ? `<h2>What GrowthSaar will do</h2>
+  <p class="mute" style="margin-top:-4px">Each fix, and the points it should add back to the score.</p>
+  <ol class="find-list">${gaps.map(i => `<li><div class="h"><span>${esc(i.label)}</span><span class="pts">+${fmt(gain(i))} pts</span></div><p><b class="lbl">Now:</b> ${esc(i.gap)}</p><p class="fix"><b class="lbl">Our fix:</b> ${esc(i.fix)}</p></li>`).join("")}</ol>` : ""}
+
+  ${planList.length ? `<h2>Your 90-day plan</h2><div class="xr-plan">${planList.map(([k, p]) => `<div class="plan-card"><div class="h"><b>${esc(SVC[k])}</b><span class="pts">+${fmt(p.pts)} pts</span></div><ul>${p.fixes.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>`).join("")}</div>` : ""}
+
+  ${unknown.length ? `<h2>To confirm on our call</h2><p class="mute" style="margin-top:-4px">We couldn't check these from the outside. They may already be fine.</p><ul class="todo">${unknown.map(i => `<li>${esc(i.label)}</li>`).join("")}</ul>` : ""}
+
+  <div class="proj">
+    <div class="proj-n"><span>${res.total}</span><i aria-hidden="true">→</i><b>${res.potential}</b></div>
+    <div class="proj-t"><strong>Where this could be in about 90 days with GrowthSaar</strong>
+    <p>We also track how often AI assistants like ChatGPT and Gemini recommend the business, and report every result on a live dashboard.</p></div>
+  </div>
   ${st.notes ? `<h2>Notes</h2><p>${esc(st.notes).replace(/\n/g, "<br>")}</p>` : ""}
   <div class="foot"><span>GrowthSaar · Digital marketing agency in Mumbai, with analytics built in</span><span>${EMAIL} · ${SITE}</span></div>`;
 }
@@ -231,8 +313,10 @@ const LOGO = `<svg viewBox="-4 4 315 72" role="img" aria-label="GrowthSaar"><g t
 
 function pitchText() {
   const { st, res } = last;
-  const top = res.items.filter(i => i.max - i.got >= 1).sort((a, b) => (b.max - b.got) - (a.max - a.got)).slice(0, 3);
+  const top = res.items.filter(i => !i.unknown && i.max - i.got >= 1).sort((a, b) => (b.max - b.got) - (a.max - a.got)).slice(0, 3);
+  const good = res.items.find(i => !i.unknown && i.got >= i.max * 0.7 && i.max >= 5);
   return `Hi${st.name ? " " + st.name + " team" : ""}! We ran a free Google presence check on your business and it scored ${res.total}/100.\n\n` +
+    (good ? `What's working: ${good.win}\n\n` : "") +
     `The 3 biggest gaps:\n${top.map((i, k) => `${k + 1}. ${i.gap}`).join("\n")}\n\n` +
     `We think it can reach about ${res.potential}/100 in 90 days. Happy to walk you through the full report on a free 20-minute call.\n\n` +
     `GrowthSaar · ${SITE} · ${EMAIL}`;
@@ -353,6 +437,18 @@ async function loadPlace(pl) {
 }
 
 /* ============================ PAGESPEED ============================ */
+// Turn Google's error into a plain sentence that says what to do.
+function psiError(status, data, hasKey) {
+  const e = data.error || {}, m = String(e.message || ""), why = JSON.stringify(e.details || e.errors || "") + m;
+  if (/API_KEY_INVALID|API key not valid/i.test(why)) return "Google says the API key isn't valid. Open Settings and paste the key again (it starts with AIza).";
+  if (/REFERER|referer|referrer/i.test(why)) return `Your key doesn't allow this website yet. In Google Cloud > Credentials > your key > Website restrictions, add ${location.origin}/* and save, wait 5 minutes, then try again.`;
+  if (/SERVICE_DISABLED|has not been used|is disabled/i.test(why)) return "The PageSpeed Insights API isn't turned on for your key's project. Enable it at console.cloud.google.com/apis/library/pagespeedonline.googleapis.com, wait a minute, then try again.";
+  if (/API_KEY_SERVICE_BLOCKED|are blocked/i.test(why)) return "Your key's API restrictions block PageSpeed. In Google Cloud > Credentials > your key > API restrictions, tick PageSpeed Insights API and save.";
+  if (status === 429 || /quota|RATE_LIMIT/i.test(why)) return hasKey ? "Google's daily limit for your key is used up (25,000 tests a day, so this is rare). Try again tomorrow." : "Google's shared free limit is used up. Add your own free key in Settings.";
+  if (/FAILED_DOCUMENT_REQUEST|ERRORED_DOCUMENT_REQUEST|DNS|NO_FCP|unable to reliably load|NOT_HTML|ERR_/i.test(why)) return "Google couldn't load their website: it may be down, very slow, or blocking Google's test. Open the website yourself to check; if it doesn't load, that itself is a gap to pitch.";
+  if (status >= 500) return "Google's test service had a hiccup. Wait a minute and click \"Run the website test again\".";
+  return "Couldn't test the site: " + (m || "error " + status).slice(0, 180);
+}
 async function runPSI() {
   const site = $(F.website).value.trim(), msg = $("psi-msg");
   msg.className = "note";
@@ -364,16 +460,18 @@ async function runPSI() {
   const key = store.get("gs_lab_key", "");
   const base = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed?strategy=mobile&category=performance&category=seo&category=accessibility&category=best-practices&url=" + encodeURIComponent(url);
   try {
-    let res = await fetch(base + (key ? "&key=" + encodeURIComponent(key) : ""));
-    if (!res.ok && key) res = await fetch(base); // key not enabled for PageSpeed: try the free quota
-    const data = await res.json();
-    if (!res.ok) throw new Error((data.error && data.error.message) || "PageSpeed test failed");
+    const res = await fetch(base + (key ? "&key=" + encodeURIComponent(key) : ""));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(psiError(res.status, data, !!key));
     const c = data.lighthouseResult.categories, pct = x => x && x.score != null ? Math.round(x.score * 100) : "";
     const st = { perf: pct(c.performance), seo: pct(c.seo), a11y: pct(c.accessibility), bp: pct(c["best-practices"]) };
     for (const [k, v] of Object.entries(st)) { $(F[k]).value = v; $(F[k]).classList.add("auto"); }
     msg.className = "note ok"; msg.textContent = `Done: mobile speed ${st.perf}, SEO ${st.seo}.`;
     render();
-  } catch (e) { msg.className = "note err"; msg.textContent = "Couldn't test the site: " + String(e.message || e).slice(0, 160); }
+  } catch (e) {
+    msg.className = "note err";
+    msg.textContent = e instanceof TypeError ? "Couldn't reach Google. Check the internet connection and try again." : String(e.message || e);
+  }
   finally { $("psi-btn").disabled = false; }
 }
 
@@ -496,7 +594,8 @@ function usePaste(text) {
   // keep anything already typed by hand for keys the paste didn't find
   const cur = readState();
   for (const k of Object.keys(F)) if (!(k in st)) st[k] = cur[k];
-  meta = { ...meta, address: got.address || meta.address, auditedAt: new Date().toISOString(),
+  const unsure = ["phone", "hours", "photos", "desc", "posts", "products", "booking", "freshphotos"].filter(k => !(k in got));
+  meta = { ...meta, unsure, address: got.address || meta.address, auditedAt: new Date().toISOString(),
            mapsUrl: meta.mapsUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((got.name || "") + " " + (got.area || "")) };
   applyState(st, auto);
   const missing = ["phone", "hours", "website", "photos", "recent", "replies" ].filter(k => !(k in got));
@@ -513,6 +612,8 @@ function wire() {
     const el = $(id);
     el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
       (el.type === "checkbox" ? el.closest("label") : el).classList.remove("auto");
+      const k = Object.keys(F).find(x => F[x] === id);
+      if (meta.unsure) meta.unsure = meta.unsure.filter(x => x !== k); // checked by hand now
       render();
     });
   }
