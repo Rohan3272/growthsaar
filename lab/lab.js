@@ -79,7 +79,7 @@ function applyState(st, autoKeys = []) {
   render();
 }
 function showBiz() {
-  const has = !!($(F.name).value || meta.address);
+  const has = !!($(F.name).value || meta.address || meta.mapsUrl);
   $("biz-card").hidden = !has;
   $("biz-name").textContent = $(F.name).value || "Business";
   $("biz-addr").textContent = meta.address || $(F.area).value || "";
@@ -282,6 +282,19 @@ async function search(raw) {
   msg.className = "note"; list.innerHTML = "";
   const key = store.get("gs_lab_key", "");
   const p = parseInput(raw);
+  // Free mode: no Places API (it needs Google billing). Link straight to their profile so the
+  // details can be copied across by hand; the website test still runs free on the key.
+  if (!key || !store.get("gs_lab_places", false)) {
+    const isUrl = /^https?:\/\//i.test(raw.trim());
+    meta = { ...meta, placeId: "", mapsUrl: isUrl ? raw.trim() : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(raw.trim()), auditedAt: new Date().toISOString() };
+    if (p.text && !$(F.name).value) $(F.name).value = p.text;
+    render();
+    msg.className = "note ok";
+    msg.innerHTML = `Open their profile with <b>Open on Google Maps ↗</b> below, then copy the rating, review count and the rest into the form. ` +
+      (key ? "Add their website and the speed test runs on your key." : "Add a free PageSpeed key in <b>Settings</b> to test their website automatically.");
+    $("biz-map").focus();
+    return;
+  }
   if (p.short) { msg.className = "note err"; msg.textContent = "Short share links (maps.app.goo.gl) can't be opened from a web page. Open the link, then copy the long address from the browser bar, or just type the business name and area."; return; }
   if (p.bad) { msg.className = "note err"; msg.textContent = "That doesn't look like a Google Maps place link. Try the business name and area instead."; return; }
   if (!key) {
@@ -413,10 +426,11 @@ function wire() {
     $("report").hidden = true; $("save-msg").textContent = ""; $("find-q").focus(); window.scrollTo({ top: 0 });
   });
   $("btn-lock").addEventListener("click", () => { try { sessionStorage.removeItem("gs_lab"); localStorage.removeItem("gs_lab"); } catch (e) {} location.reload(); });
-  $("btn-settings").addEventListener("click", () => { $("set-key").value = store.get("gs_lab_key", ""); $("set-msg").textContent = ""; $("dlg-settings").showModal(); });
+  $("btn-settings").addEventListener("click", () => { $("set-key").value = store.get("gs_lab_key", ""); $("set-places").checked = store.get("gs_lab_places", false); $("set-msg").textContent = ""; $("dlg-settings").showModal(); });
   $("set-save").addEventListener("click", () => {
     const k = $("set-key").value.trim();
     if (k) store.set("gs_lab_key", k); else store.del("gs_lab_key");
+    store.set("gs_lab_places", $("set-places").checked);
     $("set-msg").className = "note ok"; $("set-msg").textContent = k ? "Saved in this browser. Reload the page if you changed an existing key." : "Key removed.";
     mapsReady = null;
   });

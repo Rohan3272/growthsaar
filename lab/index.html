@@ -69,7 +69,7 @@
       <div class="panel-head">
         <span class="step">2</span>
         <div><h2 id="data-h">Check the details</h2>
-        <p class="mute">Filled from Google where possible (<span class="tag-auto">Google</span>). Tick the rest by looking at their profile.</p></div>
+        <p class="mute">Copy these from their Google profile. Anything filled automatically is marked <span class="tag-auto">Google</span>.</p></div>
       </div>
 
       <div class="biz" id="biz-card" hidden>
@@ -174,7 +174,8 @@
   <form method="dialog">
     <h2>Settings</h2>
     <label>Google API key<input id="set-key" type="password" autocomplete="off" placeholder="AIza…"></label>
-    <p class="small mute">Saved only in this browser, never in the website's files. The key needs <b>Maps JavaScript API</b>, <b>Places API (New)</b> and <b>PageSpeed Insights API</b> turned on. In Google Cloud, restrict it to the websites <code>rohan3272.github.io/*</code> and <code>growthsaar.com/*</code>.</p>
+    <p class="small mute">Saved only in this browser, never in the website's files. <b>Free:</b> turn on only <b>PageSpeed Insights API</b> for the key (no billing needed); the website test then runs automatically and you copy the profile details by hand. In Google Cloud, restrict the key to the websites <code>rohan3272.github.io/*</code> and <code>growthsaar.com/*</code>.</p>
+    <label class="tick"><input type="checkbox" id="set-places"> My key also has <b>Places API (New)</b> and <b>Maps JavaScript API</b> turned on (needs Google billing): fill profile details automatically</label>
     <p id="set-msg" class="note" role="status"></p>
     <div class="dlg-actions"><button class="btn ghost sm" value="cancel">Close</button><button type="button" class="btn sm" id="set-save">Save key</button></div>
   </form>
