@@ -195,3 +195,11 @@ ol.find-list .h span:first-child::before{content:counter(fx) ". ";color:var(--re
 .proj-t p{margin:0;font-size:14px;color:var(--mute)}
 @media(max-width:560px){.doc .proj{grid-template-columns:1fr;text-align:center}.proj-n{justify-content:center}}
 @media print{.pros,.cons,.plan-card .pts,.find-list .pts,.summary{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.paste-box a{color:var(--red-d);font-weight:600}
+.rivals{width:100%;border-collapse:collapse;font-size:14px;break-inside:avoid}
+.rivals th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;padding:6px 10px;border-bottom:2px solid var(--line)}
+.rivals td{padding:9px 10px;border-bottom:1px solid var(--line)}
+.rivals td:not(:first-child),.rivals th:not(:first-child){text-align:right;white-space:nowrap}
+.rivals .you td{font-weight:600;background:var(--red-t);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rivals .you small{font-weight:400;color:var(--mute)}

@@ -52,7 +52,7 @@ const F = {
   phone: "f-phone", hours: "f-hours", photos: "f-photos", claimed: "f-claimed", desc: "f-desc",
   rating: "f-rating", reviews: "f-reviews", recent: "f-recent", replies: "f-replies",
   posts: "f-posts", products: "f-products", booking: "f-booking", freshphotos: "f-freshphotos",
-  perf: "f-perf", seo: "f-seo", a11y: "f-a11y", bp: "f-bp", rank: "f-rank", notes: "f-notes"
+  perf: "f-perf", seo: "f-seo", a11y: "f-a11y", bp: "f-bp", rank: "f-rank", ai: "f-ai", notes: "f-notes"
 };
 let meta = { placeId: "", address: "", mapsUrl: "", auditedAt: "" };
 
@@ -81,7 +81,12 @@ function showBiz() {
   const map = $("biz-map");
   map.hidden = !meta.mapsUrl; if (meta.mapsUrl) map.href = meta.mapsUrl;
   const cat = $(F.category).value || "their service", area = $(F.area).value || "their area";
-  $("rank-q").textContent = `${cat.toLowerCase()} in ${area.split(",")[0]}`;
+  $("rank-q").textContent = searchQuery();
+}
+// The search a customer would type: "<category> in <area>".
+function searchQuery() {
+  const cat = ($(F.category).value || "").trim(), area = ($(F.area).value || "").split(",")[0].trim();
+  return cat && area ? `${cat.toLowerCase()} in ${area}` : cat || area ? `${(cat || $(F.name).value || "").toLowerCase()} ${area}`.trim() : "their service + area";
 }
 const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
 
@@ -153,17 +158,22 @@ function score(s) {
   add("Website and search", "On-page SEO", hasSite && seo != null ? seo * .08 : 0, 8, 1,
     !hasSite ? "No website for Google to rank." : seo == null ? "SEO not tested yet." : `Google's SEO check scores the site ${seo}/100.`,
     "We fix titles, descriptions, headings, schema markup and local keywords on every page.", "seo");
-  add("Website and search", "Accessibility and best practices", hasSite && a11y != null && bp != null ? (a11y + bp) / 200 * 4 : 0, 4, 1,
+  add("Website and search", "Accessibility and best practices", hasSite && a11y != null && bp != null ? (a11y + bp) / 200 * 2 : 0, 2, 1,
     !hasSite ? "No website." : "The site has accessibility or technical issues flagged by Google.", "We fix contrast, labels, security and browser errors.", "web");
   add("Website and search", "Secure (https)", hasSite && !/^http:\/\//i.test(site) ? 3 : 0, 3, 1,
     !hasSite ? "No website." : "The website isn't on https, so browsers mark it \"Not secure\".", "We move the site to https with a free certificate.", "web");
   add("Website and search", "Shows up on Google for their service", s.rank === "top3" ? 5 : s.rank === "page1" ? 3 : s.rank === "none" ? 0 : 1, 5, .6,
-    s.rank === "page1" ? "Shows on page 1 but not in the top 3 map results, where most clicks go." : s.rank === "none" ? "Doesn't appear on page 1 for their main service and area." : "Ranking not checked.",
+    s.rank === "page1" ? `For "${(s.meta && s.meta.searchQuery) || "their service"}" they're on page 1 but not in the top 3 map results, where most clicks go.` : s.rank === "none" ? `Not on page 1 of Google for "${(s.meta && s.meta.searchQuery) || "their service"}", so new customers never see them.` : "Ranking not checked.",
     "Our local SEO targets the top 3 map results for their main services and area.", "seo");
+  const q = (s.meta && s.meta.searchQuery) || "their service in their area";
+  const rivals = ((s.meta && s.meta.competitors) || []).map(c => c.name).slice(0, 2).join(" and ");
+  add("Website and search", "Recommended by Google's AI answers", s.ai === "yes" ? 2 : s.ai === "no" ? 0 : 1, 2, .6,
+    `When people search "${q}", Google's AI Overview recommends ${rivals || "other businesses"} instead.`,
+    "We optimise the profile, website and directory listings so Google's AI Overview and assistants like ChatGPT name them (AEO and GEO).", "aeo");
 
   // What each item is about, what it says when it's good, and whether we actually know it.
   const KEY = ["website", "phone", "hours", "photos", "claimed", "desc", "rating", "reviews", "recent", "replies",
-               "posts", "products", "booking", "freshphotos", "perf", "seo", "a11y", "website", "rank"];
+               "posts", "products", "booking", "freshphotos", "perf", "seo", "a11y", "website", "rank", "ai"];
   const host = (site || "").replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
   const WIN = [
     `A real website (${host}) is linked, so Google visitors have somewhere to go.`,
@@ -184,7 +194,8 @@ function score(s) {
     `Strong on-page SEO: ${seo}/100 on Google's check.`,
     "Few accessibility or technical issues.",
     "Secure (https) website.",
-    s.rank === "top3" ? "Already in the top 3 map results for their service." : "Shows on page 1 of Google for their service."
+    s.rank === "top3" ? `In the top 3 map results for "${q}".` : `Shows on page 1 of Google for "${q}".`,
+    `Google's AI Overview already recommends them for "${q}".`
   ];
   const unsure = new Set((s.meta && s.meta.unsure) || []);
   items.forEach((it, i) => {
@@ -192,6 +203,7 @@ function score(s) {
     const v = s[it.key];
     it.unknown = unsure.has(it.key) ||
       (["claimed", "replies", "rank"].includes(it.key) && !v) ||
+      (it.key === "ai" && (!v || v === "noai")) ||
       (["rating", "reviews", "recent"].includes(it.key) && (v === "" || v == null)) ||
       (["perf", "seo", "a11y"].includes(it.key) && hasSite && (v === "" || v == null));
   });
@@ -291,6 +303,13 @@ function renderReport() {
       ${gaps.length ? `<ul>${gaps.map(i => `<li>${esc(i.gap)}</li>`).join("")}</ul>` : `<p class="mute">No major weaknesses found.</p>`}
     </div>
   </div>
+
+  ${(meta.competitors || []).length ? `<h2>Who customers see instead</h2>
+  <p class="mute" style="margin-top:-4px">The top map results when someone searches "${esc(meta.searchQuery || "")}" on Google${st.rank === "top3" ? "; they're in there too" : ". These businesses get most of the calls"}.</p>
+  <table class="rivals"><thead><tr><th>Business</th><th>Rating</th><th>Reviews</th></tr></thead><tbody>
+  ${meta.competitors.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.rating)}★</td><td>${Number(c.reviews).toLocaleString("en-IN")}</td></tr>`).join("")}
+  <tr class="you"><td>${esc(name)} <small>(this business)</small></td><td>${st.rating ? esc(st.rating) + "★" : "–"}</td><td>${st.reviews ? Number(st.reviews).toLocaleString("en-IN") : "–"}</td></tr>
+  </tbody></table>` : ""}
 
   ${gaps.length ? `<h2>What GrowthSaar will do</h2>
   <p class="mute" style="margin-top:-4px">Each fix, and the points it should add back to the score.</p>
@@ -580,6 +599,66 @@ function parseProfile(text) {
   if (L.some(s => /^(products|services)$/i.test(s))) out.products = true;
   return out;
 }
+function normName(s) { return String(s).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9ऀ-ॿ ]+/g, " ").replace(/\s+/g, " ").trim(); }
+const GENERIC = new Set(["dr", "the", "and", "clinic", "dental", "dentist", "care", "centre", "center", "hospital", "shop", "store", "studio", "salon", "pvt", "ltd", "in", "of", "mumbai", "west", "east", "best", "advanced", "services", "s"]);
+// Does this line/text refer to the business? All distinctive words of its name must appear.
+function mentions(text, name) {
+  const t = " " + normName(text) + " ", n = normName(name);
+  if (!n) return false;
+  if (t.includes(" " + n + " ")) return true;
+  const words = n.split(" ").filter(w => w.length > 2 && !GENERIC.has(w));
+  return words.length > 0 && words.every(w => t.includes(" " + w + " "));
+}
+function parseSearch(text, name, website) {
+  const L = text.split(/\r?\n/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const find = (re, from = 0) => { for (let i = from; i < L.length; i++) if (re.test(L[i])) return i; return -1; };
+  const out = { competitors: [], inPack: false, packPos: 0, inWeb: false, ai: "" };
+  // Map pack: "Places" ... "More places"; each place = name line followed by "4.9(3.3K) · Dental clinic"
+  const ps = find(/^(places|businesses|map results)$/i), pe = ps >= 0 ? find(/^(more places|more businesses|map)$/i, ps + 1) : -1;
+  if (ps >= 0) {
+    const end = pe > 0 ? pe : Math.min(L.length, ps + 40);
+    for (let i = ps + 1; i < end; i++) {
+      const m = (L[i + 1] || "").match(/^([1-5][.,]\d)\s*\(([\d.,]+)\s*([kK])?\)/);
+      if (!m) continue;
+      const reviews = Math.round(parseFloat(m[2].replace(/,/g, "")) * (m[3] ? 1000 : 1));
+      const p = { name: L[i].replace(/\s*\|.*$/, ""), rating: m[1].replace(",", "."), reviews };
+      if (mentions(L[i], name)) { out.inPack = true; out.packPos = out.packPos || out.competitors.length + 1; }
+      else out.competitors.push(p);
+    }
+  }
+  // AI Overview: from its heading to "Show more"/"Web results"
+  const as = find(/^ai overview$/i);
+  if (as >= 0) {
+    let ae = find(/^(show more|web results|people also ask)$/i, as + 1); if (ae < 0) ae = Math.min(L.length, as + 40);
+    out.ai = mentions(L.slice(as + 1, ae).join(" "), name) ? "yes" : "no";
+  } else out.ai = "noai";
+  // Organic results: their name or their website's domain anywhere after the map pack
+  const host = (website || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/.*$/, "").toLowerCase();
+  const ws = find(/^(web results|search results)$/i, Math.max(0, pe));
+  const web = L.slice(ws >= 0 ? ws : 0, (find(/^(people also search for|page navigation|footer links)$/i) + 1 || L.length + 1) - 1);
+  out.inWeb = web.some(s => (host && s.toLowerCase().includes(host)) || /^https?:\/\//i.test(s) === false && mentions(s, name) && s.length < 120);
+  out.found = ps >= 0 || as >= 0 || ws >= 0;
+  return out;
+}
+function useSearchPaste(text) {
+  const msg = $("find-msg");
+  if (!text || text.trim().length < 40) return;
+  const name = $(F.name).value.trim();
+  if (!name) { msg.className = "note err"; msg.textContent = "Paste their Google Maps profile first, so we know which business to look for in the search."; return; }
+  const r = parseSearch(text, name, $(F.website).value);
+  if (!r.found) { msg.className = "note err"; msg.textContent = "That doesn't look like a Google search results page. Use Open Google search ↗, then Ctrl+A, Ctrl+C and paste again."; return; }
+  const rank = r.inPack ? (r.packPos <= 3 ? "top3" : "page1") : r.inWeb ? "page1" : "none";
+  meta = { ...meta, searchQuery: searchQuery(), competitors: r.competitors.slice(0, 3) };
+  $(F.rank).value = rank; $(F.rank).classList.add("auto");
+  $(F.ai).value = r.ai; $(F.ai).classList.add("auto");
+  if (meta.unsure) meta.unsure = meta.unsure.filter(k => k !== "rank" && k !== "ai");
+  render();
+  msg.className = "note ok";
+  msg.innerHTML = `Search read: ${rank === "top3" ? "<b>in the top 3 map results</b>" : rank === "page1" ? "<b>on page 1</b>, not in the top 3 map results" : "<b>not on page 1</b>"}; ` +
+    (r.ai === "yes" ? "Google's AI Overview <b>recommends them</b>." : r.ai === "no" ? "Google's AI Overview <b>recommends others</b>." : "no AI Overview on this search.") +
+    (r.competitors.length ? ` Top rivals: ${r.competitors.slice(0, 3).map(c => esc(c.name)).join(", ")}.` : "");
+  $("report").scrollIntoView({ behavior: "smooth", block: "start" });
+}
 function usePaste(text) {
   const msg = $("find-msg");
   if (!text || text.trim().length < 40) return;
@@ -623,6 +702,19 @@ function wire() {
     if (t) { e.preventDefault(); $("paste-in").value = t; lastPaste = t; usePaste(t); }
   });
   let lastPaste = "";
+  $("paste-search").addEventListener("paste", e => {
+    const t = (e.clipboardData || window.clipboardData).getData("text");
+    if (t) { e.preventDefault(); $("paste-search").value = t; useSearchPaste(t); }
+  });
+  $("paste-search").addEventListener("change", () => useSearchPaste($("paste-search").value));
+  $("open-search").addEventListener("click", e => {
+    e.preventDefault();
+    const q = searchQuery();
+    const msg = $("find-msg");
+    if (q === "their service + area") { msg.className = "note err"; msg.textContent = "Paste their Google Maps profile first, so we know their service and area."; return; }
+    window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank", "noopener");
+    $("paste-search").focus();
+  });
   $("paste-in").addEventListener("change", () => { const v = $("paste-in").value; if (v !== lastPaste) { lastPaste = v; usePaste(v); } });
   $("psi-btn").addEventListener("click", runPSI);
   let lastTested = "";
@@ -643,7 +735,7 @@ function wire() {
   $("btn-new").addEventListener("click", () => {
     meta = { placeId: "", address: "", mapsUrl: "", auditedAt: "" };
     const blank = {}; for (const k of Object.keys(F)) blank[k] = $(F[k]).type === "checkbox" ? false : "";
-    applyState(blank); $("find-q").value = ""; $("paste-in").value = ""; $("find-msg").textContent = ""; $("psi-msg").textContent = ""; $("find-results").innerHTML = "";
+    applyState(blank); $("find-q").value = ""; $("paste-in").value = ""; $("paste-search").value = ""; $("find-msg").textContent = ""; $("psi-msg").textContent = ""; $("find-results").innerHTML = "";
     $("save-msg").textContent = ""; $("find-q").focus(); window.scrollTo({ top: 0 });
   });
   $("btn-lock").addEventListener("click", () => { try { sessionStorage.removeItem("gs_lab"); localStorage.removeItem("gs_lab"); } catch (e) {} location.reload(); });
