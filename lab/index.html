@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>X-Ray Lab | GrowthSaar</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="lab.css">
+<script src="lab-config.js"></script>
+</head>
+<body class="lab">
+
+<!-- ======================= LOCK SCREEN ======================= -->
+<section id="gate" class="gate" aria-labelledby="gate-h">
+  <div class="gate-card">
+    <div class="lab-logo" aria-hidden="true"></div>
+    <p class="kicker">Founders only</p>
+    <h1 id="gate-h">X-Ray Lab</h1>
+    <p class="mute">Score any business's Google presence out of 100 and turn the gaps into a pitch.</p>
+    <form id="gate-form" autocomplete="on">
+      <label for="gate-pass">Password</label>
+      <input id="gate-pass" type="password" autocomplete="current-password" required>
+      <label class="check"><input type="checkbox" id="gate-remember"> Keep me signed in on this device</label>
+      <button class="btn" type="submit">Unlock</button>
+      <p id="gate-msg" class="gate-msg" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ======================= APP ======================= -->
+<div id="app" hidden>
+<header class="lab-top">
+  <div class="lab-top-in">
+    <a class="lab-brand" href="../" aria-label="GrowthSaar website"><span class="lab-logo" aria-hidden="true"></span><span class="lab-name">X-Ray Lab</span></a>
+    <nav class="lab-actions">
+      <button type="button" class="chip" id="btn-new">New audit</button>
+      <button type="button" class="chip" id="btn-history">Saved <span id="hist-count">0</span></button>
+      <button type="button" class="chip" id="btn-settings">Settings</button>
+      <button type="button" class="chip ghost" id="btn-lock">Lock</button>
+    </nav>
+  </div>
+</header>
+
+<main class="lab-main">
+
+  <!-- Step 1: find the business -->
+  <section class="panel find" aria-labelledby="find-h">
+    <div class="panel-head">
+      <span class="step">1</span>
+      <div><h2 id="find-h">Find the business</h2>
+      <p class="mute">Paste their Google Maps / Business Profile link, or type the business name and area.</p></div>
+    </div>
+    <form id="find-form" class="find-row">
+      <input id="find-q" type="text" placeholder="https://www.google.com/maps/place/…   or   Sharma Dental Clinic, Borivali" autocomplete="off" required>
+      <button class="btn" type="submit" id="find-btn">Search Google</button>
+    </form>
+    <p id="find-msg" class="note" role="status"></p>
+    <ul id="find-results" class="results"></ul>
+  </section>
+
+  <div class="work">
+    <!-- Step 2: the data -->
+    <section class="panel data" aria-labelledby="data-h">
+      <div class="panel-head">
+        <span class="step">2</span>
+        <div><h2 id="data-h">Check the details</h2>
+        <p class="mute">Filled from Google where possible (<span class="tag-auto">Google</span>). Tick the rest by looking at their profile.</p></div>
+      </div>
+
+      <div class="biz" id="biz-card" hidden>
+        <div><h3 id="biz-name"></h3><p class="mute" id="biz-addr"></p></div>
+        <a id="biz-map" class="chip" target="_blank" rel="noopener">Open on Google Maps ↗</a>
+      </div>
+
+      <fieldset class="grp">
+        <legend>Business basics</legend>
+        <div class="grid2">
+          <label>Business name<input id="f-name" type="text"></label>
+          <label>Category<input id="f-category" type="text" placeholder="e.g. Dentist"></label>
+          <label>Area / city<input id="f-area" type="text" placeholder="e.g. Borivali, Mumbai"></label>
+          <label>Website<input id="f-website" type="url" placeholder="https://…"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Google Business Profile <small>25 pts</small></legend>
+        <div class="grid2">
+          <label class="tick"><input type="checkbox" id="f-phone"> Phone number listed</label>
+          <label class="tick"><input type="checkbox" id="f-hours"> Opening hours listed</label>
+          <label>Photos on profile<input id="f-photos" type="number" min="0" step="1" placeholder="0"><small>Google's API shows at most 10. Type the real count if you can see it.</small></label>
+          <label>Profile claimed by owner?<select id="f-claimed"><option value="">Not checked</option><option value="yes">Yes, claimed</option><option value="no">No: shows "Own this business?"</option></select></label>
+          <label class="tick"><input type="checkbox" id="f-desc"> Owner has written a business description</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Reviews and reputation <small>30 pts</small></legend>
+        <div class="grid2">
+          <label>Star rating<input id="f-rating" type="number" min="0" max="5" step="0.1" placeholder="4.3"></label>
+          <label>Number of reviews<input id="f-reviews" type="number" min="0" step="1" placeholder="0"></label>
+          <label>Days since the latest review<input id="f-recent" type="number" min="0" step="1" placeholder="e.g. 12"></label>
+          <label>Owner replies to reviews<select id="f-replies"><option value="">Not checked</option><option value="most">Replies to most</option><option value="some">Replies to some</option><option value="none">No replies</option></select></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Activity and engagement <small>15 pts</small></legend>
+        <div class="grid2">
+          <label class="tick"><input type="checkbox" id="f-posts"> Posted an update or offer in the last 30 days</label>
+          <label class="tick"><input type="checkbox" id="f-products"> Products or services listed on the profile</label>
+          <label class="tick"><input type="checkbox" id="f-booking"> Booking, messaging or Q&amp;A in use</label>
+          <label class="tick"><input type="checkbox" id="f-freshphotos"> New photos added in the last 3 months</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Website and search <small>30 pts</small></legend>
+        <div class="psi-row">
+          <button type="button" class="btn ghost sm" id="psi-btn">Run Google PageSpeed test</button>
+          <span id="psi-msg" class="note" role="status"></span>
+        </div>
+        <div class="grid4">
+          <label>Mobile speed<input id="f-perf" type="number" min="0" max="100" placeholder="0–100"></label>
+          <label>SEO<input id="f-seo" type="number" min="0" max="100" placeholder="0–100"></label>
+          <label>Accessibility<input id="f-a11y" type="number" min="0" max="100" placeholder="0–100"></label>
+          <label>Best practices<input id="f-bp" type="number" min="0" max="100" placeholder="0–100"></label>
+        </div>
+        <label>When you search "<span id="rank-q">their service + area</span>" on Google, where do they show?<select id="f-rank"><option value="">Not checked</option><option value="top3">In the top 3 map results</option><option value="page1">On page 1, below the top 3</option><option value="none">Not on page 1</option></select></label>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Notes for the pitch <small>not scored</small></legend>
+        <textarea id="f-notes" rows="3" placeholder="Anything you noticed: competitors, wrong details, old offers…"></textarea>
+      </fieldset>
+    </section>
+
+    <!-- Live score -->
+    <aside class="panel score" aria-labelledby="score-h">
+      <h2 id="score-h" class="sr">Score</h2>
+      <div class="gauge" id="gauge" role="img" aria-label="Score">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="g-track"/><circle cx="60" cy="60" r="52" class="g-bar" id="g-bar"/></svg>
+        <div class="g-num"><b id="g-score">0</b><span>/100</span></div>
+      </div>
+      <p class="grade" id="g-grade">Add a business to start</p>
+      <ul class="cats" id="cats"></ul>
+      <div class="potential"><span>With GrowthSaar, in about 90 days</span><b id="g-pot">–</b></div>
+      <div class="score-actions">
+        <button type="button" class="btn" id="btn-report">View pitch report</button>
+        <button type="button" class="btn ghost" id="btn-save">Save audit</button>
+      </div>
+      <p class="note" id="save-msg" role="status"></p>
+    </aside>
+  </div>
+
+  <!-- Step 3: the report -->
+  <section class="panel report" id="report" aria-labelledby="rep-h" hidden>
+    <div class="panel-head no-print">
+      <span class="step">3</span>
+      <div><h2 id="rep-h">Pitch report</h2><p class="mute">Print it or save as PDF, or copy a short message for WhatsApp or email.</p></div>
+      <div class="rep-actions"><button type="button" class="btn sm" id="btn-print">Print / Save PDF</button><button type="button" class="btn ghost sm" id="btn-copy">Copy WhatsApp message</button></div>
+    </div>
+    <article class="doc" id="doc"></article>
+  </section>
+</main>
+</div>
+
+<!-- Settings -->
+<dialog id="dlg-settings" class="dlg">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <label>Google API key<input id="set-key" type="password" autocomplete="off" placeholder="AIza…"></label>
+    <p class="small mute">Saved only in this browser, never in the website's files. The key needs <b>Maps JavaScript API</b>, <b>Places API (New)</b> and <b>PageSpeed Insights API</b> turned on. In Google Cloud, restrict it to the websites <code>rohan3272.github.io/*</code> and <code>growthsaar.com/*</code>.</p>
+    <p id="set-msg" class="note" role="status"></p>
+    <div class="dlg-actions"><button class="btn ghost sm" value="cancel">Close</button><button type="button" class="btn sm" id="set-save">Save key</button></div>
+  </form>
+</dialog>
+
+<!-- History -->
+<dialog id="dlg-history" class="dlg">
+  <form method="dialog">
+    <h2>Saved audits</h2>
+    <p class="small mute">Stored in this browser only.</p>
+    <ul id="hist-list" class="hist"></ul>
+    <div class="dlg-actions"><button class="btn ghost sm" value="cancel">Close</button></div>
+  </form>
+</dialog>
+
+<script src="lab.js"></script>
+</body>
+</html>
