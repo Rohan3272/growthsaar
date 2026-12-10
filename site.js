@@ -35,7 +35,7 @@
 
 }
 
-// Enquiry forms: post to Web3Forms in the background, which emails the enquiry to GrowthSaar.
+// Enquiry forms: post to FormSubmit in the background, which emails the enquiry to GrowthSaar's Gmail.
 {
   const EMAIL = "official.growthsaar@gmail.com";
   document.querySelectorAll("form.gs-form").forEach(form => {
@@ -45,18 +45,16 @@
     form.addEventListener("submit", async e => {
       e.preventDefault();
       if (form.querySelector('[name="_honey"]').value) return;
-      const key = form.querySelector('[name="access_key"]');
-      if (key && key.value.indexOf("PASTE_") === 0) { say("Sorry, our form isn't connected yet. Please email us at " + EMAIL + " and we'll reply within one working day.", false); return; }
       btn.disabled = true; btn.textContent = "Sending…";
       try {
         // Give up after 25 seconds so a blocked connection never leaves the button on "Sending…".
         const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 25000);
         const res = await fetch(form.getAttribute("action"), {
-          method: "POST", headers: { Accept: "application/json" }, body: new FormData(form), signal: ctrl.signal
+          method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))), signal: ctrl.signal
         }).finally(() => clearTimeout(timer));
         const out = await res.json().catch(() => ({}));
         if (res.status === 422 && out.message) { say(out.message, false); btn.disabled = false; btn.textContent = "Send enquiry"; return; }
-        if (!res.ok || out.success !== true) throw new Error(out.message || "failed");
+        if (!res.ok || String(out.success) !== "true") throw new Error(out.message || "failed");
         form.reset();
         try { localStorage.setItem("gs_lead_sent", "1"); } catch (err) {}
         btn.textContent = "Sent ✓";
