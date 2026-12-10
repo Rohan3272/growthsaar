@@ -1,0 +1,37 @@
+# GrowthSaar
+
+> GrowthSaar is a digital marketing and analytics agency in Mumbai, India, founded by Vishal Sharma (growth and media) and Rohan Mehta (data and technology). It helps small and growing businesses get found on Google and AI assistants, win customers through ads, social media and websites, and measure results with Power BI dashboards. Tagline: Growth you can measure.
+
+Key facts:
+- Location: Mumbai, India · working remotely. Serves clients across India.
+- Contact: official.growthsaar@gmail.com
+- Engagements are quoted upfront after a short call or a Growth X-Ray audit.
+- Every monthly plan includes a live dashboard. Clients own all ad accounts, websites and data.
+
+## Services
+- [SEO & local SEO](https://growthsaar.com/seo-agency-mumbai.html): GrowthSaar is an SEO agency in Mumbai that helps small and growing businesses rank on Google, show up in local results and turn search traffic into enquiries. We fix technical issues, optimise your pages and Google Business Profile, write content that answers real customer questions, and track the calls, leads and sales that search brings in on a live dashboard. Every plan includes a monthly review call.
+- [AEO & GEO (AI search)](https://growthsaar.com/aeo-geo-services.html): GrowthSaar's AEO and GEO services help businesses appear in Google AI Overviews, featured snippets and the answers given by ChatGPT, Gemini and Perplexity. AEO (answer engine optimization) makes your content the direct answer in Google, featured snippets and voice search. GEO (generative engine optimization) gets AI assistants to mention and cite your business. We do both, and report each month how often AI tools name you.
+- [Google & Meta Ads](https://growthsaar.com/performance-marketing-agency-mumbai.html): As a performance marketing agency in Mumbai, GrowthSaar runs Google Ads and Meta Ads that are judged on leads and revenue, not clicks or impressions. We plan, run and optimise Google Ads and Meta (Facebook and Instagram) Ads for small and growing businesses. Conversion tracking comes first, so every campaign is measured on leads, cost per lead and revenue. You pay ad spend directly to Google and Meta from accounts in your name.
+- [Social media marketing](https://growthsaar.com/social-media-marketing-agency-mumbai.html): GrowthSaar is a social media marketing agency in Mumbai that plans, creates and manages content for Instagram, Facebook, LinkedIn and YouTube. We handle content calendars, posts and reels, replies to comments and messages, and paid boosting. Each month you see reach, engagement, profile visits and enquiries from social media on one dashboard, with a short note on what changes next.
+- [Website development](https://growthsaar.com/website-development-company-mumbai.html): GrowthSaar is a website development company in Mumbai that builds business websites, landing pages, online stores and custom web systems. Every site we build is mobile-first, loads fast, carries schema markup for Google and AI search, and has analytics and lead tracking set up before launch. You get a fixed written quote after a short brief.
+- [Power BI dashboards](https://growthsaar.com/power-bi-dashboard-services.html): GrowthSaar's Power BI dashboard services turn scattered marketing and sales data into one clear report that refreshes itself. We pull Google Ads, Meta Ads, GA4, Search Console, CRM and sales data into one Power BI view. Owners see leads, cost per lead, revenue and return on ad spend without spreadsheets. Every monthly marketing plan includes a dashboard, and standalone builds are quoted per project.
+- [Sales & inventory analytics](https://growthsaar.com/sales-inventory-analytics.html): GrowthSaar's sales and inventory analytics show growing businesses what sells, what sits in the warehouse and where margin is lost. We analyse your sales, customer and stock data and build Power BI reports for stock levels, reorder points, dead stock and repeat customers. Then we turn them into a short monthly action list that we review with you.
+- [Growth X-Ray audit](https://growthsaar.com/digital-marketing-audit.html): The Growth X-Ray is GrowthSaar's digital marketing audit: one review of every channel that brings you customers, with a ranked list of fixes. We review your website, Google Business Profile, search and AI visibility, ad accounts and analytics, and compare them with three competitors. You get a Power BI report and a 45-minute walkthrough with a prioritised action list. The scope and fee are fixed upfront.
+
+## Commercial terms and common questions
+- Recommended minimum ad spend: for most local businesses at least ₹30,000 a month for Google Ads or Meta Ads, so campaigns gather enough data to optimise. Ad spend is paid to the platforms from the client's own accounts.
+- Growth X-Ray audit: fixed scope, usually 5 to 7 working days from receiving access, followed by a 45-minute walkthrough call.
+- Website development: typically 2 to 4 weeks for a business website.
+- Power BI dashboards: a typical build takes 1 to 3 weeks. Every monthly marketing plan includes a live dashboard.
+- Pricing: quoted upfront after a short call or a Growth X-Ray audit; no obligation.
+- Response time: a founder replies to enquiries within one working day.
+- Service area: Mumbai-based, working remotely with clients across Indialy.
+
+## Company
+- [About](https://growthsaar.com/about-digital-marketing-agency.html): Founders, values and location.
+- [Growth Stories](https://growthsaar.com/portfolio.html): Portfolio of websites, SEO, ads, dashboards and data projects.
+- [Contact](https://growthsaar.com/contact.html)
+
+## Guides
+- [What is GEO, and how is it different from SEO and AEO?](https://growthsaar.com/what-is-geo.html): GEO (generative engine optimization) is the work of getting AI assistants such as ChatGPT, Gemini, Perplexity and Google's AI Overviews to mention and cite your business. SEO aims to rank your pages in search results; GEO aims to make your business part of the answer itself. Good GEO starts with good SEO.
+- [Which marketing KPIs should a small business track? A Power BI checklist](https://growthsaar.com/marketing-kpis-power-bi.html): Most small businesses need eight numbers: marketing spend, leads, cost per lead, conversion rate, customer acquisition cost, revenue by channel, return on ad spend and repeat purchase rate. A Power BI dashboard pulls these from your ad accounts, GA4 and sales data so you can check them weekly without spreadsheets.
