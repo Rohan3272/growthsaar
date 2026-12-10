@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../styles.css?v=3bf5eff907">
-<link rel="stylesheet" href="lab.css?v=6cf82de719">
+<link rel="stylesheet" href="lab.css?v=ca87aa893e">
 <script src="lab-config.js?v=b02b9e1421"></script>
 </head>
 <body class="lab">
@@ -53,23 +53,37 @@
     <div class="panel-head">
       <span class="step">1</span>
       <div><h2 id="find-h">Find the business</h2>
-      <p class="mute">Paste their Google Maps / Business Profile link, or type the business name and area.</p></div>
+      <p class="mute">Paste their Google link or type the name and area, then paste their profile below. The report builds itself.</p></div>
     </div>
     <form id="find-form" class="find-row">
       <input id="find-q" type="text" placeholder="https://www.google.com/maps/place/…   or   Sharma Dental Clinic, Borivali" autocomplete="off" required>
       <button class="btn" type="submit" id="find-btn">Search Google</button>
     </form>
+    <div class="paste-box">
+      <label for="paste-in"><b>Paste their Google profile here</b> <span class="mute">On their open profile press <kbd>Ctrl</kbd>+<kbd>A</kbd>, then <kbd>Ctrl</kbd>+<kbd>C</kbd>, then click here and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. Scroll their profile down to the reviews first to pick up more.</span></label>
+      <textarea id="paste-in" rows="3" placeholder="Paste the whole profile page here…"></textarea>
+    </div>
     <p id="find-msg" class="note" role="status"></p>
     <ul id="find-results" class="results"></ul>
+  </section>
+
+  <!-- Step 2: the report -->
+  <section class="panel report" id="report" aria-labelledby="rep-h">
+    <div class="panel-head no-print">
+      <span class="step">2</span>
+      <div><h2 id="rep-h">Pitch report</h2><p class="mute">Builds itself from the profile you pasted. Print it or save as PDF, or copy a short message for WhatsApp or email.</p></div>
+      <div class="rep-actions"><button type="button" class="btn sm" id="btn-print">Print / Save PDF</button><button type="button" class="btn ghost sm" id="btn-copy">Copy WhatsApp message</button></div>
+    </div>
+    <article class="doc" id="doc"></article>
   </section>
 
   <div class="work">
     <!-- Step 2: the data -->
     <section class="panel data" aria-labelledby="data-h">
       <div class="panel-head">
-        <span class="step">2</span>
-        <div><h2 id="data-h">Check the details</h2>
-        <p class="mute">Copy these from their Google profile. Anything filled automatically is marked <span class="tag-auto">Google</span>.</p></div>
+        <span class="step">3</span>
+        <div><h2 id="data-h">Fine-tune the details</h2>
+        <p class="mute">Read from the pasted profile where possible (marked <span class="tag-auto">Google</span>). Correct anything wrong; the report above updates as you type.</p></div>
       </div>
 
       <div class="biz" id="biz-card" hidden>
@@ -150,22 +164,13 @@
       <ul class="cats" id="cats"></ul>
       <div class="potential"><span>With GrowthSaar, in about 90 days</span><b id="g-pot">–</b></div>
       <div class="score-actions">
-        <button type="button" class="btn" id="btn-report">Go to the report ↓</button>
+        <button type="button" class="btn" id="btn-report">Back to the report ↑</button>
         <button type="button" class="btn ghost" id="btn-save">Save audit</button>
       </div>
       <p class="note" id="save-msg" role="status"></p>
     </aside>
   </div>
 
-  <!-- Step 3: the report -->
-  <section class="panel report" id="report" aria-labelledby="rep-h">
-    <div class="panel-head no-print">
-      <span class="step">3</span>
-      <div><h2 id="rep-h">Pitch report</h2><p class="mute">Builds itself as you fill in the details. Print it or save as PDF, or copy a short message for WhatsApp or email.</p></div>
-      <div class="rep-actions"><button type="button" class="btn sm" id="btn-print">Print / Save PDF</button><button type="button" class="btn ghost sm" id="btn-copy">Copy WhatsApp message</button></div>
-    </div>
-    <article class="doc" id="doc"></article>
-  </section>
 </main>
 </div>
 
@@ -191,6 +196,6 @@
   </form>
 </dialog>
 
-<script src="lab.js?v=769f93c1ef"></script>
+<script src="lab.js?v=752355d38d"></script>
 </body>
 </html>

@@ -290,9 +290,9 @@ async function search(raw) {
     render();
     window.open(meta.mapsUrl, "_blank", "noopener");
     msg.className = "note ok";
-    msg.innerHTML = `Their Google profile opened in a new tab (or use <b>Open on Google Maps ↗</b> below). Copy the rating, review count and the rest into the form; the score and report update as you type. ` +
-      (key ? "Paste their website and the speed test starts by itself." : "Add a free PageSpeed key in <b>Settings</b> to test their website automatically.");
-    $("biz-map").focus();
+    msg.innerHTML = `Their Google profile opened in a new tab. There, press <b>Ctrl+A</b> then <b>Ctrl+C</b>, come back and paste into the box above: the report builds itself. ` +
+      (key ? "The website speed test runs by itself." : "Add a free PageSpeed key in <b>Settings</b> to test their website automatically.");
+    $("paste-in").focus();
     return;
   }
   if (p.short) { msg.className = "note err"; msg.textContent = "Short share links (maps.app.goo.gl) can't be opened from a web page. Open the link, then copy the long address from the browser bar, or just type the business name and area."; return; }
@@ -398,6 +398,115 @@ function openHistory() {
   if (!$("dlg-history").open) $("dlg-history").showModal();
 }
 
+
+/* ===================== READ A PASTED GOOGLE PROFILE ===================== */
+// Free alternative to the Places API: the founder copies the whole profile page (Ctrl+A, Ctrl+C)
+// and we read the details out of the text Google Maps puts on the clipboard.
+function agoDays(s) {
+  const m = s.match(/\b(\d+|a|an)\s+(minute|hour|day|week|month|year)s?\s+ago\b/i);
+  if (!m) return null;
+  const n = /^\d+$/.test(m[1]) ? +m[1] : 1;
+  return Math.round(n * { minute: 0, hour: 0, day: 1, week: 7, month: 30, year: 365 }[m[2].toLowerCase()]);
+}
+function parseProfile(text) {
+  const L = text.split(/\r?\n/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const out = {}, num = s => +String(s).replace(/,/g, "");
+  const junk = /^(see photos|sponsored|select your dates|overview|reviews|about|directions|save|nearby|share|send to phone|book now|menu|updates|prices|photos|results|ad)\b|₹|^[A-Z][a-z]{2} \d{1,2}\b|^\d+$/i;
+  // rating "4.7" then "(35,838)·5-star hotel", or "4.5(3,770)" on one line
+  let ri = -1;
+  for (let i = 0; i < L.length; i++) {
+    const a = L[i].match(/^([1-5][.,]\d)\s*(?:\(([\d,]+)\))?\s*(?:·\s*(.*))?$/);
+    if (!a) continue;
+    const nx = (L[i + 1] || "").match(/^\(([\d,]+)\)\s*(?:·\s*(.*))?$/);
+    if (!a[2] && !nx) continue;
+    ri = i; out.rating = a[1].replace(",", ".");
+    out.reviews = String(num(a[2] || nx[1]));
+    let cat = (a[3] || (nx && nx[2]) || "").replace(/·.*$/, "").trim();
+    if (!cat && L[i + 2] && L[i + 2].length < 40 && /·\s*$/.test(L[i + 2])) cat = L[i + 2].replace(/·\s*$/, "").trim();
+    if (cat && !/₹|\$/.test(cat)) out.category = cat;
+    break;
+  }
+  if (ri < 0) {
+    const t = text.match(/\b([1-5][.,]\d)\s*\n?\s*([\d,]+) reviews\b/);
+    if (t) { out.rating = t[1].replace(",", "."); out.reviews = String(num(t[2])); }
+  }
+  const rv = text.match(/\b([\d,]+) reviews\b/); if (rv && !out.reviews) out.reviews = String(num(rv[1]));
+  // name: first real line above the rating
+  const before = (ri > 0 ? L.slice(0, ri) : L.slice(0, 8)).filter(s => !junk.test(s) && /[A-Za-z]/.test(s));
+  if (before.length) out.name = before[0];
+  // address and area (Indian PIN code, else a line ending in a state/country)
+  const addr = L.find(s => /\b\d{6}\b/.test(s) && s.includes(",")) || L.find(s => /,\s*(India|Maharashtra|Gujarat|Karnataka|Delhi)\b/.test(s));
+  if (addr) {
+    out.address = addr;
+    const parts = addr.replace(/\s*\d{6}\s*$/, "").split(",").map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 3) out.area = parts.slice(-3, -1).join(", ");
+    else if (parts.length) out.area = parts[0];
+  }
+  // phone
+  if (L.some(s => /^(\+?91[\s-]?)?0?\d[\d\s-]{8,13}$/.test(s))) out.phone = true;
+  // hours
+  if (L.some(s => /^(open|closed|opens|closes)\b.*(·|\d\s?(am|pm)|24 hours)/i.test(s) || /^open 24 hours$/i.test(s))) out.hours = true;
+  // website: a bare domain line, unless Google offers "Add website"
+  if (!L.some(s => /^add website$/i.test(s))) {
+    const w = L.find(s => /^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(s) && !/google\.|gstatic|^[A-Z0-9]{4}\+/i.test(s));
+    if (w) out.website = /^https?:/i.test(w) ? w : "https://" + w;
+  } else out.website = "";
+  // photos
+  const ph = text.match(/(?:^|\n)[ \t]*([\d,]+)[ \t]+Photos\b/i); if (ph) out.photos = String(num(ph[1]));
+  // claimed
+  if (/claim this business|own this business\?/i.test(text)) out.claimed = "no";
+  else if (/response from the owner|from the owner/i.test(text)) out.claimed = "yes";
+  // owner posts: "From the owner" followed by a date within a few lines
+  const fo = L.findIndex(s => /^from the owner$/i.test(s));
+  if (fo >= 0) {
+    for (const s of L.slice(fo + 1, fo + 12)) {
+      const d = Date.parse(s.replace(/^updated\s+/i, ""));
+      const ago = agoDays(s);
+      const days = !isNaN(d) && /\d{4}/.test(s) ? (Date.now() - d) / 864e5 : ago;
+      if (days != null) { out.posts = days <= 30; break; }
+    }
+  }
+  // reviews shown: dates, latest review age, owner replies
+  let shown = 0, replied = 0, latest = null;
+  for (let i = 0; i < L.length; i++) {
+    const s = L[i];
+    if (/^response from the owner/i.test(s)) { replied++; continue; }
+    if (/^(edited\s+)?(\d+|a|an)\s+(minute|hour|day|week|month|year)s?\s+ago$/i.test(s)) {
+      shown++; const dd = agoDays(s); if (dd != null && (latest == null || dd < latest)) latest = dd;
+    }
+  }
+  if (latest != null) out.recent = String(latest);
+  if (shown >= 2) out.replies = replied / shown >= 0.6 ? "most" : replied > 0 ? "some" : "none";
+  // booking / products
+  if (L.some(s => /^(book( online| an appointment)?|appointments?|reserve( a table)?|order online|get quote|message)$/i.test(s))) out.booking = true;
+  if (L.some(s => /^(products|services)$/i.test(s))) out.products = true;
+  return out;
+}
+function usePaste(text) {
+  const msg = $("find-msg");
+  if (!text || text.trim().length < 40) return;
+  const got = parseProfile(text);
+  if (!got.name && !got.rating) {
+    msg.className = "note err";
+    msg.textContent = "Couldn't find a Google profile in that text. Open their profile on Google Maps (the panel with their name and star rating), press Ctrl+A then Ctrl+C, and paste again.";
+    return;
+  }
+  const st = {}, auto = [];
+  for (const k of Object.keys(F)) if (k in got && got[k] !== undefined) { st[k] = got[k]; if (got[k] !== "" && got[k] !== false) auto.push(k); }
+  // keep anything already typed by hand for keys the paste didn't find
+  const cur = readState();
+  for (const k of Object.keys(F)) if (!(k in st)) st[k] = cur[k];
+  meta = { ...meta, address: got.address || meta.address, auditedAt: new Date().toISOString(),
+           mapsUrl: meta.mapsUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((got.name || "") + " " + (got.area || "")) };
+  applyState(st, auto);
+  const missing = ["phone", "hours", "website", "photos", "recent", "replies" ].filter(k => !(k in got));
+  msg.className = "note ok";
+  msg.innerHTML = `Read <b>${auto.length}</b> details from the profile. The report is ready below.` + (got.website === "" ? " They have no website on their profile." : "") +
+    (missing.length ? ` Not on the copied page: ${missing.map(k => ({ phone: "phone", hours: "hours", website: "website", photos: "photo count", recent: "latest review date", replies: "owner replies" })[k]).join(", ")}. Check those in step 3 if they matter.` : "");
+  if (st.website && store.get("gs_lab_key", "")) runPSI();
+  $("report").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 /* ============================ WIRING ============================ */
 function wire() {
   for (const id of Object.values(F)) {
@@ -408,6 +517,12 @@ function wire() {
     });
   }
   $("find-form").addEventListener("submit", e => { e.preventDefault(); search($("find-q").value); });
+  $("paste-in").addEventListener("paste", e => {
+    const t = (e.clipboardData || window.clipboardData).getData("text");
+    if (t) { e.preventDefault(); $("paste-in").value = t; lastPaste = t; usePaste(t); }
+  });
+  let lastPaste = "";
+  $("paste-in").addEventListener("change", () => { const v = $("paste-in").value; if (v !== lastPaste) { lastPaste = v; usePaste(v); } });
   $("psi-btn").addEventListener("click", runPSI);
   let lastTested = "";
   $(F.website).addEventListener("change", () => {
@@ -427,7 +542,7 @@ function wire() {
   $("btn-new").addEventListener("click", () => {
     meta = { placeId: "", address: "", mapsUrl: "", auditedAt: "" };
     const blank = {}; for (const k of Object.keys(F)) blank[k] = $(F[k]).type === "checkbox" ? false : "";
-    applyState(blank); $("find-q").value = ""; $("find-msg").textContent = ""; $("psi-msg").textContent = ""; $("find-results").innerHTML = "";
+    applyState(blank); $("find-q").value = ""; $("paste-in").value = ""; $("find-msg").textContent = ""; $("psi-msg").textContent = ""; $("find-results").innerHTML = "";
     $("save-msg").textContent = ""; $("find-q").focus(); window.scrollTo({ top: 0 });
   });
   $("btn-lock").addEventListener("click", () => { try { sessionStorage.removeItem("gs_lab"); localStorage.removeItem("gs_lab"); } catch (e) {} location.reload(); });

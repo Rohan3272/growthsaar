@@ -156,3 +156,10 @@ code{font-size:12px;background:var(--paper);padding:1px 5px;border-radius:5px}
 
 .doc-empty{text-align:center;color:var(--mute);padding:40px 10px}
 .doc-empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+
+.paste-box{margin-top:14px;display:grid;gap:8px}
+.paste-box label{display:block;font-size:14px;line-height:1.5}
+.paste-box textarea{min-height:76px;resize:vertical;font-size:14px}
+.paste-box kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff}
+.find + .report{margin-top:20px}
+.report + .work{margin-top:20px}
