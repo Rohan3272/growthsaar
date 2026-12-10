@@ -756,3 +756,8 @@ a.person.link .more{margin-top:16px}
 /* Insights: centre the cards and the text under them */
 .ins-center .cards{justify-content:center}
 .ins-center .prose{margin-inline:auto}
+/* footer social icons */
+.ftr ul.social{display:flex;gap:10px;margin-top:16px}
+.ftr .social a{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:#fff;transition:color .2s,border-color .2s,background .2s,transform .2s}
+.ftr .social a:hover,.ftr .social a:focus-visible{color:#fff;background:var(--red);border-color:var(--red);transform:translateY(-2px)}
+@media(prefers-reduced-motion:reduce){.ftr .social a{transition:none}.ftr .social a:hover{transform:none}}
