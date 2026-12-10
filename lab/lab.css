@@ -54,7 +54,7 @@ code{font-size:12px;background:var(--paper);padding:1px 5px;border-radius:5px}
 .panel-head p{margin:2px 0 0;font-size:14px}
 .step{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--red);color:#fff;font-weight:600;flex:none}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
-@media(max-width:980px){.work{grid-template-columns:1fr}.score{position:static!important;order:-1}}
+@media(max-width:980px){.work{grid-template-columns:1fr}.xr-score{position:static!important;order:-1}}
 
 /* find */
 .find-row{display:grid;grid-template-columns:1fr auto;gap:10px}
@@ -80,7 +80,7 @@ code{font-size:12px;background:var(--paper);padding:1px 5px;border-radius:5px}
 .psi-row .note{margin:0}
 
 /* score panel */
-.score{position:sticky;top:78px;text-align:center}
+.xr-score{position:sticky;top:78px;text-align:center;display:block}
 .gauge{position:relative;width:190px;margin:4px auto 6px}
 .gauge svg{display:block;width:100%;transform:rotate(-90deg)}
 .g-track{fill:none;stroke:var(--paper);stroke-width:11}
@@ -153,3 +153,6 @@ code{font-size:12px;background:var(--paper);padding:1px 5px;border-radius:5px}
 }
 
 .lab button,.lab .btn{font-family:inherit}
+
+.doc-empty{text-align:center;color:var(--mute);padding:40px 10px}
+.doc-empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}

@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css">
-<link rel="stylesheet" href="lab.css">
-<script src="lab-config.js"></script>
+<link rel="stylesheet" href="../styles.css?v=3bf5eff907">
+<link rel="stylesheet" href="lab.css?v=6cf82de719">
+<script src="lab-config.js?v=b02b9e1421"></script>
 </head>
 <body class="lab">
 
@@ -121,7 +121,7 @@
       <fieldset class="grp">
         <legend>Website and search <small>30 pts</small></legend>
         <div class="psi-row">
-          <button type="button" class="btn ghost sm" id="psi-btn">Run Google PageSpeed test</button>
+          <button type="button" class="btn ghost sm" id="psi-btn">Run the website test again</button>
           <span id="psi-msg" class="note" role="status"></span>
         </div>
         <div class="grid4">
@@ -140,7 +140,7 @@
     </section>
 
     <!-- Live score -->
-    <aside class="panel score" aria-labelledby="score-h">
+    <aside class="panel xr-score" aria-labelledby="score-h">
       <h2 id="score-h" class="sr">Score</h2>
       <div class="gauge" id="gauge" role="img" aria-label="Score">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="g-track"/><circle cx="60" cy="60" r="52" class="g-bar" id="g-bar"/></svg>
@@ -150,7 +150,7 @@
       <ul class="cats" id="cats"></ul>
       <div class="potential"><span>With GrowthSaar, in about 90 days</span><b id="g-pot">–</b></div>
       <div class="score-actions">
-        <button type="button" class="btn" id="btn-report">View pitch report</button>
+        <button type="button" class="btn" id="btn-report">Go to the report ↓</button>
         <button type="button" class="btn ghost" id="btn-save">Save audit</button>
       </div>
       <p class="note" id="save-msg" role="status"></p>
@@ -158,10 +158,10 @@
   </div>
 
   <!-- Step 3: the report -->
-  <section class="panel report" id="report" aria-labelledby="rep-h" hidden>
+  <section class="panel report" id="report" aria-labelledby="rep-h">
     <div class="panel-head no-print">
       <span class="step">3</span>
-      <div><h2 id="rep-h">Pitch report</h2><p class="mute">Print it or save as PDF, or copy a short message for WhatsApp or email.</p></div>
+      <div><h2 id="rep-h">Pitch report</h2><p class="mute">Builds itself as you fill in the details. Print it or save as PDF, or copy a short message for WhatsApp or email.</p></div>
       <div class="rep-actions"><button type="button" class="btn sm" id="btn-print">Print / Save PDF</button><button type="button" class="btn ghost sm" id="btn-copy">Copy WhatsApp message</button></div>
     </div>
     <article class="doc" id="doc"></article>
@@ -191,6 +191,6 @@
   </form>
 </dialog>
 
-<script src="lab.js"></script>
+<script src="lab.js?v=769f93c1ef"></script>
 </body>
 </html>

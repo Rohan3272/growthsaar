@@ -27,11 +27,6 @@ function unlocked() {
   try { return sessionStorage.getItem("gs_lab") === CFG.passHash || localStorage.getItem("gs_lab") === CFG.passHash; } catch (e) { return false; }
 }
 function showApp() { $("gate").hidden = true; $("app").hidden = false; init(); }
-if (unlocked()) showApp();
-else {
-  if (!CFG.passHash) { $("gate-msg").textContent = "No password has been set yet. Run set_dashboard_password.py on the founder's PC."; $("gate-form").querySelector("button").disabled = true; }
-  $("gate-pass").focus();
-}
 $("gate-form").addEventListener("submit", async e => {
   e.preventDefault();
   const msg = $("gate-msg"); msg.textContent = "Checking…";
@@ -200,12 +195,16 @@ function render() {
   $("cats").innerHTML = Object.entries(res.groups).map(([k, v]) =>
     `<li><div class="row"><span>${esc(k)}</span><b>${Math.round(v.got)}/${v.max}</b></div><div class="bar"><i style="width:${empty ? 0 : (v.got / v.max * 100).toFixed(1)}%"></i></div></li>`).join("");
   showBiz();
-  if (!$("report").hidden) renderReport();
+  renderReport();
   store.set("gs_lab_draft", st);
 }
 
 function renderReport() {
   const { st, res } = last;
+  if (!st.name && !st.rating && !st.reviews) {
+    $("doc").innerHTML = '<div class="doc-empty"><b>No business yet</b>Search for a business above and fill in its details. The report builds itself here.</div>';
+    return;
+  }
   const g = grade(res.total);
   const lost = res.items.filter(i => i.max - i.got >= 0.5).sort((a, b) => (b.max - b.got) - (a.max - a.got));
   const good = res.items.filter(i => i.got >= i.max - 0.01);
@@ -289,9 +288,10 @@ async function search(raw) {
     meta = { ...meta, placeId: "", mapsUrl: isUrl ? raw.trim() : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(raw.trim()), auditedAt: new Date().toISOString() };
     if (p.text && !$(F.name).value) $(F.name).value = p.text;
     render();
+    window.open(meta.mapsUrl, "_blank", "noopener");
     msg.className = "note ok";
-    msg.innerHTML = `Open their profile with <b>Open on Google Maps ↗</b> below, then copy the rating, review count and the rest into the form. ` +
-      (key ? "Add their website and the speed test runs on your key." : "Add a free PageSpeed key in <b>Settings</b> to test their website automatically.");
+    msg.innerHTML = `Their Google profile opened in a new tab (or use <b>Open on Google Maps ↗</b> below). Copy the rating, review count and the rest into the form; the score and report update as you type. ` +
+      (key ? "Paste their website and the speed test starts by itself." : "Add a free PageSpeed key in <b>Settings</b> to test their website automatically.");
     $("biz-map").focus();
     return;
   }
@@ -409,7 +409,12 @@ function wire() {
   }
   $("find-form").addEventListener("submit", e => { e.preventDefault(); search($("find-q").value); });
   $("psi-btn").addEventListener("click", runPSI);
-  $("btn-report").addEventListener("click", () => { $("report").hidden = false; renderReport(); $("report").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  let lastTested = "";
+  $(F.website).addEventListener("change", () => {
+    const u = $(F.website).value.trim();
+    if (u && u !== lastTested && /\./.test(u) && store.get("gs_lab_key", "")) { lastTested = u; runPSI(); }
+  });
+  $("btn-report").addEventListener("click", () => $("report").scrollIntoView({ behavior: "smooth", block: "start" }));
   $("btn-print").addEventListener("click", () => { renderReport(); window.print(); });
   $("btn-copy").addEventListener("click", async () => {
     const t = pitchText();
@@ -423,7 +428,7 @@ function wire() {
     meta = { placeId: "", address: "", mapsUrl: "", auditedAt: "" };
     const blank = {}; for (const k of Object.keys(F)) blank[k] = $(F[k]).type === "checkbox" ? false : "";
     applyState(blank); $("find-q").value = ""; $("find-msg").textContent = ""; $("psi-msg").textContent = ""; $("find-results").innerHTML = "";
-    $("report").hidden = true; $("save-msg").textContent = ""; $("find-q").focus(); window.scrollTo({ top: 0 });
+    $("save-msg").textContent = ""; $("find-q").focus(); window.scrollTo({ top: 0 });
   });
   $("btn-lock").addEventListener("click", () => { try { sessionStorage.removeItem("gs_lab"); localStorage.removeItem("gs_lab"); } catch (e) {} location.reload(); });
   $("btn-settings").addEventListener("click", () => { $("set-key").value = store.get("gs_lab_key", ""); $("set-places").checked = store.get("gs_lab_places", false); $("set-msg").textContent = ""; $("dlg-settings").showModal(); });
@@ -434,5 +439,13 @@ function wire() {
     $("set-msg").className = "note ok"; $("set-msg").textContent = k ? "Saved in this browser. Reload the page if you changed an existing key." : "Key removed.";
     mapsReady = null;
   });
+}
+
+/* Start-up runs last, once every function and variable above exists
+   (running it earlier crashed the app for anyone already signed in). */
+if (unlocked()) showApp();
+else {
+  if (!CFG.passHash) { $("gate-msg").textContent = "No password has been set yet. Run set_dashboard_password.py on the founder's PC."; $("gate-form").querySelector("button").disabled = true; }
+  $("gate-pass").focus();
 }
 })();
