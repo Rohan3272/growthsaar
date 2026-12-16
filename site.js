@@ -82,7 +82,7 @@
     const open = () => { if (!d.open && !document.querySelector("dialog[open]")) d.showModal(); };
     // Every contact-type button opens the form here instead of leaving the page.
     const sel = d.querySelector('select[name="Service"]');
-    document.querySelectorAll('[data-lead], a.btn[href="contact.html"], a.more[href="contact.html"]').forEach(a => {
+    document.querySelectorAll('[data-lead], a.btn[href="contact"], a.more[href="contact"]').forEach(a => {
       if (a.closest("#lead")) return;
       a.addEventListener("click", e => {
         e.preventDefault();
@@ -230,7 +230,7 @@ document.querySelectorAll(".shot img, .browser img").forEach(im => {
     const num = box.querySelector("b");
     const t = setInterval(() => {
       left -= 1; num.textContent = left;
-      if (left <= 0) { clearInterval(t); location.href = "index.html"; }
+      if (left <= 0) { clearInterval(t); location.href = "./"; }
     }, 1000);
     box.querySelector(".ty-stay").addEventListener("click", () => {
       clearInterval(t); box.textContent = "No rush. Take a look around whenever you're ready.";
