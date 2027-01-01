@@ -27,7 +27,7 @@ Key facts:
 - Power BI dashboards: a typical build takes 1 to 3 weeks. Every monthly marketing plan includes a live dashboard.
 - Pricing: quoted upfront after a short call or a Growth X-Ray audit; no obligation.
 - Response time: a founder replies to enquiries within one working day.
-- Service area: Mumbai-based, working remotely with clients across Indialy.
+- Service area: Mumbai-based, working remotely with clients across India.
 
 ## Company
 - [About](https://growthsaar.com/about): Founders, values and location.
@@ -35,5 +35,6 @@ Key facts:
 - [Contact](https://growthsaar.com/contact)
 
 ## Guides
+- [How to grow your small business in India: a 90-day plan](https://growthsaar.com/how-to-grow-your-business): A step-by-step plan: find what is holding back sales, fix replies and follow-up, get found on Google and AI search, test one paid channel and track cost per customer.
 - [What is GEO, and how is it different from SEO and AEO?](https://growthsaar.com/what-is-geo): GEO (generative engine optimization) is the work of getting AI assistants such as ChatGPT, Gemini, Perplexity and Google's AI Overviews to mention and cite your business. SEO aims to rank your pages in search results; GEO aims to make your business part of the answer itself. Good GEO starts with good SEO.
 - [Which marketing KPIs should a small business track? A Power BI checklist](https://growthsaar.com/marketing-kpis-power-bi): Most small businesses need eight numbers: marketing spend, leads, cost per lead, conversion rate, customer acquisition cost, revenue by channel, return on ad spend and repeat purchase rate. A Power BI dashboard pulls these from your ad accounts, GA4 and sales data so you can check them weekly without spreadsheets.
